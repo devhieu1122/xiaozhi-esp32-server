@@ -1,8 +1,8 @@
 # Dockerfile-server-base
-# 基础镜像，包含系统依赖和Python包
+#Basic image, including system dependencies and Python packages
 FROM python:3.10-slim
 
-# 安装系统依赖
+# Install system dependencies
 RUN apt-get update && \
     apt-get install -y --no-install-recommends libopus0 ffmpeg locales && \
     sed -i '/zh_CN.UTF-8/s/^# //g' /etc/locale.gen && \
@@ -10,13 +10,13 @@ RUN apt-get update && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-# 配置pip使用国内镜像源（阿里云）并设置超时和重试
+# Configure pip to use the domestic mirror source (Alibaba Cloud) and set timeout and retry
 RUN pip config set global.index-url https://mirrors.aliyun.com/pypi/simple/ && \
     pip config set global.trusted-host mirrors.aliyun.com && \
     pip config set global.timeout 120 && \
     pip config set install.retries 5
 
-# 设置环境变量以确保正确的字符编码
+# Set environment variables to ensure correct character encoding
 ENV LANG=zh_CN.UTF-8 \
     LC_ALL=zh_CN.UTF-8 \
     LANGUAGE=zh_CN:zh \

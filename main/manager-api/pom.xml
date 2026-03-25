@@ -241,7 +241,8 @@
     </dependencies>
 
     <!-- 阿里云maven仓库 -->
-    <repositories>
+    <!-- Use default maven repository -->
+    <!-- <repositories>
         <repository>
             <id>public</id>
             <name>aliyun nexus</name>
@@ -263,7 +264,7 @@
                 <enabled>false</enabled>
             </snapshots>
         </pluginRepository>
-    </pluginRepositories>
+    </pluginRepositories> -->
     <build>
         <finalName>${project.artifactId}</finalName>
         <plugins>

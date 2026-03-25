@@ -1,13 +1,13 @@
 /* global self, workbox */
 
-// 自定义Service Worker安装和激活的处理逻辑
+// Customize the processing logic for Service Worker installation and activation
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
 });
 
-// CDN资源列表
+// CDN resource list
 const CDN_CSS = [
   'https://unpkg.com/element-ui@2.15.14/lib/theme-chalk/index.css',
   'https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css'
@@ -22,39 +22,39 @@ const CDN_JS = [
   'https://unpkg.com/opus-decoder@0.7.7/dist/opus-decoder.min.js'
 ];
 
-// 当Service Worker被注入manifest后会自动执行
+// When the Service Worker is injected into the manifest, it will be automatically executed.
 const manifest = self.__WB_MANIFEST || [];
 
-// 检查是否启用CDN模式
+//Check if CDN mode is enabled
 const isCDNEnabled = manifest.some(entry => 
   entry.url === 'cdn-mode' && entry.revision === 'enabled'
 );
 
-console.log(`Service Worker 已初始化, CDN模式: ${isCDNEnabled ? '启用' : '禁用'}`);
+console.log(`Service Worker has been initialized, CDN mode: ${isCDNEnabled ? 'Enabled' : 'Disabled'}`);
 
-// 注入workbox相关代码
+//Inject workbox related code
 importScripts('https://storage.googleapis.com/workbox-cdn/releases/7.0.0/workbox-sw.js');
 workbox.setConfig({ debug: false });
 
-// 开启workbox
+//Open workbox
 workbox.core.skipWaiting();
 workbox.core.clientsClaim();
 
-// 预缓存离线页面
+//Precaching offline pages
 const OFFLINE_URL = '/offline.html';
 workbox.precaching.precacheAndRoute([
   { url: OFFLINE_URL, revision: null }
 ]);
 
-// 添加安装完成事件处理器，在控制台显示安装消息
+// Add an installation completion event handler to display installation messages on the console
 self.addEventListener('install', event => {
   if (isCDNEnabled) {
-    console.log('Service Worker 已安装，开始缓存CDN资源');
+    console.log('Service Worker has been installed and starts caching CDN resources');
   } else {
-    console.log('Service Worker 已安装，CDN模式禁用，仅缓存本地资源');
+    console.log('Service Worker is installed, CDN mode is disabled, only local resources are cached');
   }
   
-  // 确保离线页面被缓存
+  //Make sure offline pages are cached
   event.waitUntil(
     caches.open('offline-cache').then((cache) => {
       return cache.add(OFFLINE_URL);
@@ -62,16 +62,16 @@ self.addEventListener('install', event => {
   );
 });
 
-// 添加激活事件处理器
+// Add activation event handler
 self.addEventListener('activate', event => {
-  console.log('Service Worker 已激活，现在控制着页面');
+  console.log('The service worker has been activated and now controls the page');
   
-  // 清理旧版本缓存
+  // Clean old version cache
   event.waitUntil(
     caches.keys().then(cacheNames => {
       return Promise.all(
         cacheNames.filter(cacheName => {
-          // 清理除当前版本外的缓存
+          // Clear cache except current version
           return cacheName.startsWith('workbox-') && !workbox.core.cacheNames.runtime.includes(cacheName);
         }).map(cacheName => {
           return caches.delete(cacheName);
@@ -81,94 +81,94 @@ self.addEventListener('activate', event => {
   );
 });
 
-// 添加fetch事件拦截器，用于查看CDN资源是否命中缓存
+// Add a fetch event interceptor to check whether the CDN resource hits the cache
 self.addEventListener('fetch', event => {
-  // 只有启用CDN模式时才进行CDN资源缓存监控
+  //CDN resource cache monitoring is only performed when CDN mode is enabled
   if (isCDNEnabled) {
     const url = new URL(event.request.url);
     
-    // 针对CDN资源，输出是否命中缓存的信息
+    // For CDN resources, output information about whether the cache is hit.
     if ([...CDN_CSS, ...CDN_JS].includes(url.href)) {
-      // 不干扰正常的fetch流程，只添加日志
+      // Does not interfere with the normal fetch process, only adds logs
       console.log(`请求CDN资源: ${url.href}`);
     }
   }
 });
 
-// 仅在CDN模式下缓存CDN资源
+// Only cache CDN resources in CDN mode
 if (isCDNEnabled) {
-  // 缓存CDN的CSS资源
+  // Caching CDN CSS resources
   workbox.routing.registerRoute(
     ({ url }) => CDN_CSS.includes(url.href),
     new workbox.strategies.CacheFirst({
       cacheName: 'cdn-stylesheets',
       plugins: [
         new workbox.expiration.ExpirationPlugin({
-          maxAgeSeconds: 365 * 24 * 60 * 60, // 增加到1年缓存
-          maxEntries: 10, // 最多缓存10个CSS文件
+          maxAgeSeconds: 365 * 24 * 60 * 60, // Increase cache to 1 year
+          maxEntries: 10, //Cache up to 10 CSS files
         }),
         new workbox.cacheableResponse.CacheableResponsePlugin({
-          statuses: [0, 200], // 缓存成功响应
+          statuses: [0, 200], // Caching successful responses
         }),
       ],
     })
   );
 
-  // 缓存CDN的JS资源
+  // Caching CDN’s JS resources
   workbox.routing.registerRoute(
     ({ url }) => CDN_JS.includes(url.href),
     new workbox.strategies.CacheFirst({
       cacheName: 'cdn-scripts',
       plugins: [
         new workbox.expiration.ExpirationPlugin({
-          maxAgeSeconds: 365 * 24 * 60 * 60, // 增加到1年缓存
-          maxEntries: 20, // 最多缓存20个JS文件
+          maxAgeSeconds: 365 * 24 * 60 * 60, // Increase cache to 1 year
+          maxEntries: 20, // Cache up to 20 JS files
         }),
         new workbox.cacheableResponse.CacheableResponsePlugin({
-          statuses: [0, 200], // 缓存成功响应
+          statuses: [0, 200], //Caching successful responses
         }),
       ],
     })
   );
 }
 
-// 无论是否启用CDN模式，都缓存本地静态资源
+//Caching local static resources regardless of whether CDN mode is enabled
 workbox.routing.registerRoute(
   /\.(?:js|css|png|jpg|jpeg|svg|gif|ico|woff|woff2|eot|ttf|otf)$/,
   new workbox.strategies.StaleWhileRevalidate({
     cacheName: 'static-resources',
     plugins: [
       new workbox.expiration.ExpirationPlugin({
-        maxAgeSeconds: 7 * 24 * 60 * 60, // 7天缓存
-        maxEntries: 50, // 最多缓存50个文件
+        maxAgeSeconds: 7 * 24 * 60 * 60, //7 days cache
+        maxEntries: 50, // Cache up to 50 files
       }),
     ],
   })
 );
 
-// 缓存HTML页面
+// Caching HTML pages
 workbox.routing.registerRoute(
   /\.html$/,
   new workbox.strategies.NetworkFirst({
     cacheName: 'html-cache',
     plugins: [
       new workbox.expiration.ExpirationPlugin({
-        maxAgeSeconds: 1 * 24 * 60 * 60, // 1天缓存
-        maxEntries: 10, // 最多缓存10个HTML文件
+        maxAgeSeconds: 1 * 24 * 60 * 60, // 1 day cache
+        maxEntries: 10,//Cache up to 10 HTML files
       }),
     ],
   })
 );
 
-// 离线页面 - 使用更可靠的处理方式
+// Offline pages - use more reliable processing
 workbox.routing.setCatchHandler(async ({ event }) => {
-  // 根据请求类型返回适当的默认页面
+  // Returns the appropriate default page based on the request type
   switch (event.request.destination) {
     case 'document':
-      // 如果是网页请求，返回离线页面
+      //If it is a web page request, return to the offline page
       return caches.match(OFFLINE_URL);
     default:
-      // 所有其他请求返回错误
+      // All other requests return an error
       return Response.error();
   }
 }); 

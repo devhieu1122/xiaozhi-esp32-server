@@ -15,10 +15,10 @@ SEARCH_FROM_RAGFLOW_FUNCTION_DESC = {
     "type": "function",
     "function": {
         "name": "search_from_ragflow",
-        "description": "从知识库中查询信息",
+        "description": "Query information from the knowledge base",
         "parameters": {
             "type": "object",
-            "properties": {"question": {"type": "string", "description": "查询的问题"}},
+            "properties": {"question": {"type": "string", "description": "query question"}},
             "required": ["question"],
         },
     },
@@ -69,13 +69,13 @@ def search_from_ragflow(conn: "ConnectionHandler", question=None):
         result = json.loads(response_text)
 
         if result.get("code") != 0:
-            error_detail = result.get("error", {}).get("detail", "未知错误")
+            error_detail = result.get("error", {}).get("detail", "Unknown error")
             error_message = result.get("error", {}).get("message", "")
             error_code = result.get("code", "")
 
             # 安全地记录错误信息
             logger.bind(tag=TAG).error(
-                f"RAGFlow API调用失败，响应码：{error_code}，错误详情：{error_detail}，完整响应：{result}"
+                f"RAGFlow API call failed, response code: {error_code}, error details: {error_detail}, complete response: {result}"
             )
 
             # 构建详细的错误响应
@@ -102,55 +102,55 @@ def search_from_ragflow(conn: "ConnectionHandler", question=None):
                     contents.append(str(content))
 
         if contents:
-            # 组织知识库内容为引用模式
-            context_text = f"# 关于问题【{question}】查到知识库如下\n"
+            #Organize knowledge base content into reference mode
+            context_text = f"# About the question [{question}], find the following knowledge base\n"
             context_text += "```\n\n\n".join(contents[:5])
             context_text += "\n```"
         else:
-            context_text = "根据知识库查询结果，没有相关信息。"
+            context_text = "According to the knowledge base query results, there is no relevant information."
         return ActionResponse(Action.REQLLM, context_text, None)
 
     except requests.exceptions.RequestException as e:
-        # 网络请求异常
+        # Network request exception
         error_type = type(e).__name__
         logger.bind(tag=TAG).error(
-            f"RAGflow网络请求失败，异常类型：{error_type}，详情：{str(e)}"
+            f"RAGflow network request failed, exception type: {error_type}, details: {str(e)}"
         )
 
-        # 根据异常类型提供更详细的错误信息和解决方案
+        # Provide more detailed error information and solutions based on exception type
         if isinstance(e, requests.exceptions.ConnectTimeout):
-            error_response = "RAG接口连接超时（5秒）"
-            error_response += "\n可能原因：RAGflow服务未启动或网络连接问题"
-            error_response += "\n解决方案：请检查RAGflow服务状态和网络连接"
+            error_response = "RAG API connection timeout (5 seconds)"
+            error_response += "\nPossible cause: RAGflow service is not running or network connection issue"
+            error_response += "\nSolution: Please check RAGflow service status and network connection"
 
         elif isinstance(e, requests.exceptions.ConnectionError):
-            error_response = "无法连接到RAG接口"
-            error_response += "\n可能原因：RAGflow服务地址错误或服务未运行"
-            error_response += "\n解决方案：请检查RAGflow服务地址配置和服务状态"
+            error_response = "Unable to connect to RAG API"
+            error_response += "\nPossible cause: Incorrect RAGflow service address or service not running"
+            error_response += "\nSolution: Please check RAGflow service address configuration and service status"
 
         elif isinstance(e, requests.exceptions.Timeout):
-            error_response = "RAG接口请求超时"
-            error_response += "\n可能原因：RAGflow服务响应缓慢或网络延迟"
-            error_response += "\n解决方案：请稍后重试或检查RAGflow服务性能"
+            error_response = "RAG API request timeout"
+            error_response += "\nPossible cause: RAGflow service is slow to respond or network latency"
+            error_response += "\nSolution: Please try again later or check RAGflow service performance"
 
         elif isinstance(e, requests.exceptions.HTTPError):
-            # 处理HTTP错误状态码
+            # Handle HTTP status code errors
             if hasattr(e.response, "status_code"):
                 status_code = e.response.status_code
-                error_response = f"RAG接口HTTP错误（状态码：{status_code}）"
+                error_response = f"RAG API HTTP error (status code: {status_code})"
 
-                # 尝试获取响应内容中的错误信息
+                # Try to extract error message from response
                 try:
                     error_detail = e.response.json().get("error", {}).get("message", "")
                     if error_detail:
-                        error_response += f"\n错误详情：{error_detail}"
+                        error_response += f"\nError details: {error_detail}"
                 except:
                     pass
             else:
-                error_response = f"RAG接口HTTP异常：{str(e)}"
+                error_response = f"RAG API HTTP exception: {str(e)}"
 
         else:
-            error_response = f"RAG接口网络异常（{error_type}）：{str(e)}"
+            error_response = f"RAG API network exception ({error_type}): {str(e)}"
 
         return ActionResponse(Action.RESPONSE, None, error_response)
 
@@ -158,9 +158,9 @@ def search_from_ragflow(conn: "ConnectionHandler", question=None):
         # 其他异常
         error_type = type(e).__name__
         logger.bind(tag=TAG).error(
-            f"RAGflow处理异常，异常类型：{error_type}，详情：{str(e)}"
+            f"RAGflow handles exceptions, exception type: {error_type}, details: {str(e)}"
         )
 
         # 提供详细的错误信息
-        error_response = f"RAG接口处理异常（{error_type}）：{str(e)}"
+        error_response = f"RAG interface processing exception ({error_type}): {str(e)}"
         return ActionResponse(Action.RESPONSE, None, error_response)

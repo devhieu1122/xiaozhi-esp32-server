@@ -22,13 +22,13 @@ play_music_function_desc = {
     "type": "function",
     "function": {
         "name": "play_music",
-        "description": "唱歌、听歌、播放音乐的方法。",
+        "description": "Method for singing, listening to songs, or playing music.",
         "parameters": {
             "type": "object",
             "properties": {
                 "song_name": {
                     "type": "string",
-                    "description": "歌曲名称，如果用户没有指定具体歌名则为'random', 明确指定的时返回音乐的名字 示例: ```用户:播放两只老虎\n参数：两只老虎``` ```用户:播放音乐 \n参数：random ```",
+                    "description": "Song name. If the user does not specify a song, use 'random'. If explicitly specified, return the song name. Example: ```User: play Two Tigers\nParameter: Two Tigers``` ```User: play music\nParameter: random```",
                 }
             },
             "required": ["song_name"],
@@ -41,14 +41,14 @@ play_music_function_desc = {
 def play_music(conn: "ConnectionHandler", song_name: str):
     try:
         music_intent = (
-            f"播放音乐 {song_name}" if song_name != "random" else "随机播放音乐"
+            f"Play music {song_name}" if song_name != "random" else "Play music randomly"
         )
 
         # 检查事件循环状态
         if not conn.loop.is_running():
-            conn.logger.bind(tag=TAG).error("事件循环未运行，无法提交任务")
+            conn.logger.bind(tag=TAG).error("The event loop is not running and the task cannot be submitted")
             return ActionResponse(
-                action=Action.RESPONSE, result="系统繁忙", response="请稍后再试"
+                action=Action.RESPONSE, result="System is busy", response="Please try again later"
             )
 
         # 提交异步任务
@@ -60,25 +60,25 @@ def play_music(conn: "ConnectionHandler", song_name: str):
         def handle_done(f):
             try:
                 f.result()  # 可在此处理成功逻辑
-                conn.logger.bind(tag=TAG).info("播放完成")
+                conn.logger.bind(tag=TAG).info("Playback completed")
             except Exception as e:
-                conn.logger.bind(tag=TAG).error(f"播放失败: {e}")
+                conn.logger.bind(tag=TAG).error(f"Playback failed: {e}")
 
         task.add_done_callback(handle_done)
 
         return ActionResponse(
-            action=Action.NONE, result="指令已接收", response="正在为您播放音乐"
+            action=Action.NONE, result="Instruction received", response="Music is playing for you"
         )
     except Exception as e:
-        conn.logger.bind(tag=TAG).error(f"处理音乐意图错误: {e}")
+        conn.logger.bind(tag=TAG).error(f"Error in processing music intent: {e}")
         return ActionResponse(
-            action=Action.RESPONSE, result=str(e), response="播放音乐时出错了"
+            action=Action.RESPONSE, result=str(e), response="An error occurred while playing music"
         )
 
 
 def _extract_song_name(text):
     """从用户输入中提取歌名"""
-    for keyword in ["播放音乐"]:
+    for keyword in ["play music"]:
         if keyword in text:
             parts = text.split(keyword)
             if len(parts) > 1:
@@ -152,7 +152,7 @@ async def handle_music_command(conn: "ConnectionHandler", text):
 
     """处理音乐播放指令"""
     clean_text = re.sub(r"[^\w\s]", "", text).strip()
-    conn.logger.bind(tag=TAG).debug(f"检查是否是音乐命令: {clean_text}")
+    conn.logger.bind(tag=TAG).debug(f"Check whether it is a music command: {clean_text}")
 
     # 尝试匹配具体歌名
     if os.path.exists(MUSIC_CACHE["music_dir"]):
@@ -167,7 +167,7 @@ async def handle_music_command(conn: "ConnectionHandler", text):
         if potential_song:
             best_match = _find_best_match(potential_song, MUSIC_CACHE["music_files"])
             if best_match:
-                conn.logger.bind(tag=TAG).info(f"找到最匹配的歌曲: {best_match}")
+                conn.logger.bind(tag=TAG).info(f"Find the best matching song: {best_match}")
                 await play_local_music(conn, specific_file=best_match)
                 return True
     # 检查是否是通用播放音乐命令
@@ -176,19 +176,19 @@ async def handle_music_command(conn: "ConnectionHandler", text):
 
 
 def _get_random_play_prompt(song_name):
-    """生成随机播放引导语"""
-    # 移除文件扩展名
+    """Generate a random playback prompt"""
+    # Remove file extension
     clean_name = os.path.splitext(song_name)[0]
     prompts = [
-        f"正在为您播放，《{clean_name}》",
-        f"请欣赏歌曲，《{clean_name}》",
-        f"即将为您播放，《{clean_name}》",
-        f"现在为您带来，《{clean_name}》",
-        f"让我们一起聆听，《{clean_name}》",
-        f"接下来请欣赏，《{clean_name}》",
-        f"此刻为您献上，《{clean_name}》",
+        f"Now playing: '{clean_name}'",
+        f"Please enjoy the song: '{clean_name}'",
+        f"Coming up next: '{clean_name}'",
+        f"Now presenting: '{clean_name}'",
+        f"Let's listen together: '{clean_name}'",
+        f"Up next, please enjoy: '{clean_name}'",
+        f"Right now for you: '{clean_name}'",
     ]
-    # 直接使用random.choice，不设置seed
+    # Directly use random.choice without setting seed
     return random.choice(prompts)
 
 
@@ -198,7 +198,7 @@ async def play_local_music(conn: "ConnectionHandler", specific_file=None):
     try:
         if not os.path.exists(MUSIC_CACHE["music_dir"]):
             conn.logger.bind(tag=TAG).error(
-                f"音乐目录不存在: " + MUSIC_CACHE["music_dir"]
+                f"Music directory does not exist: " + MUSIC_CACHE["music_dir"]
             )
             return
 
@@ -208,13 +208,13 @@ async def play_local_music(conn: "ConnectionHandler", specific_file=None):
             music_path = os.path.join(MUSIC_CACHE["music_dir"], specific_file)
         else:
             if not MUSIC_CACHE["music_files"]:
-                conn.logger.bind(tag=TAG).error("未找到MP3音乐文件")
+                conn.logger.bind(tag=TAG).error("MP3 music file not found")
                 return
             selected_music = random.choice(MUSIC_CACHE["music_files"])
             music_path = os.path.join(MUSIC_CACHE["music_dir"], selected_music)
 
         if not os.path.exists(music_path):
-            conn.logger.bind(tag=TAG).error(f"选定的音乐文件不存在: {music_path}")
+            conn.logger.bind(tag=TAG).error(f"The selected music file does not exist: {music_path}")
             return
         text = _get_random_play_prompt(selected_music)
         await send_stt_message(conn, text)
@@ -254,5 +254,5 @@ async def play_local_music(conn: "ConnectionHandler", specific_file=None):
             )
 
     except Exception as e:
-        conn.logger.bind(tag=TAG).error(f"播放音乐失败: {str(e)}")
-        conn.logger.bind(tag=TAG).error(f"详细错误: {traceback.format_exc()}")
+        conn.logger.bind(tag=TAG).error(f"Failed to play music: {str(e)}")
+        conn.logger.bind(tag=TAG).error(f"Detailed error: {traceback.format_exc()}")

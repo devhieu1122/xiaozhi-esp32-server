@@ -1,4 +1,4 @@
-// 引入各个模块的请求
+//Introduce requests for each module
 import admin from './module/admin.js'
 import agent from './module/agent.js'
 import device from './module/device.js'
@@ -14,21 +14,21 @@ import knowledgeBase from './module/knowledgeBase.js'
 
 
 /**
- * 接口地址
- * 开发时自动读取使用.env.development文件
- * 编译时自动读取使用.env.production文件
- */
+*Interface address
+* Automatically read and use .env.development files during development
+* Automatically read and use .env.production files when compiling
+*/
 const DEV_API_SERVICE = process.env.VUE_APP_API_BASE_URL
 
 /**
- * 根据开发环境返回接口url
+ *Return the interface url according to the development environment
  * @returns {string}
  */
 export function getServiceUrl() {
     return DEV_API_SERVICE
 }
 
-/** request服务封装 */
+/** request service encapsulation */
 export default {
     getServiceUrl,
     user,

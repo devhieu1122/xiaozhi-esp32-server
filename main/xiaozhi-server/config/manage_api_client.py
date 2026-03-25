@@ -139,7 +139,7 @@ class ManageApiClient:
                 if retry_count < cls.max_retries and cls._should_retry(e):
                     retry_count += 1
                     print(
-                        f"{method} {endpoint} 异步请求失败，将在 {cls.retry_delay:.1f} 秒后进行第 {retry_count} 次重试"
+                        f"{method} {endpoint} asynchronous request failed, will be retried {retry_count} times after {cls.retry_delay:.1f} seconds"
                     )
                     await asyncio.sleep(cls.retry_delay)
                     continue
@@ -191,7 +191,7 @@ async def generate_and_save_chat_summary(session_id: str) -> Optional[Dict]:
             f"/agent/chat-summary/{session_id}/save",
         )
     except Exception as e:
-        print(f"生成并保存聊天记录总结失败: {e}")
+        print(f"Failed to generate and save chat history summary: {e}")
         return None
 
 
@@ -217,7 +217,7 @@ async def report(
             },
         )
     except Exception as e:
-        print(f"TTS上报失败: {e}")
+        print(f"TTS reporting failure: {e}")
         return None
 
 

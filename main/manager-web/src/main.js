@@ -10,17 +10,17 @@ import './styles/global.scss';
 import { register as registerServiceWorker } from './registerServiceWorker';
 import featureManager from './utils/featureManager';
 
-// 创建事件总线，用于组件间通信
+// Create an event bus for communication between components
 Vue.prototype.$eventBus = new Vue();
 
 Vue.use(ElementUI);
 
 Vue.config.productionTip = false
 
-// 注册Service Worker
+// Register Service Worker
 registerServiceWorker();
 
-// 创建Vue实例
+// Create a Vue instance
 new Vue({
   router,
   store,

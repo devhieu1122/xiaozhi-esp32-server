@@ -87,13 +87,13 @@ class WebSocketServer:
             # 从 WebSocket 请求中获取路径
             request_path = websocket.request.path
             if not request_path:
-                self.logger.bind(tag=TAG).error("无法获取请求路径")
+                self.logger.bind(tag=TAG).error("Unable to obtain request path")
                 await websocket.close()
                 return
             parsed_url = urlparse(request_path)
             query_params = parse_qs(parsed_url.query)
             if "device-id" not in query_params:
-                await websocket.send("端口正常，如需测试连接，请使用test_page.html")
+                await websocket.send("The port is normal, if you need to test the connection, please use test_page.html")
                 await websocket.close()
                 return
             else:
@@ -110,7 +110,7 @@ class WebSocketServer:
         try:
             await self._handle_auth(websocket)
         except AuthenticationError:
-            await websocket.send("认证失败")
+            await websocket.send("Authentication failed")
             await websocket.close()
             return
         # 创建ConnectionHandler时传入当前server实例
@@ -126,7 +126,7 @@ class WebSocketServer:
         try:
             await handler.handle_connection(websocket)
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"处理连接时出错: {e}")
+            self.logger.bind(tag=TAG).error(f"Error while processing connection: {e}")
         finally:
             # 强制关闭连接（如果还没有关闭的话）
             try:
@@ -140,7 +140,7 @@ class WebSocketServer:
                     await websocket.close()
             except Exception as close_error:
                 self.logger.bind(tag=TAG).error(
-                    f"服务器端强制关闭连接时出错: {close_error}"
+                    f"An error occurred when the server forcibly closed the connection: {close_error}"
                 )
 
     async def _http_response(self, websocket, request_headers):
@@ -163,14 +163,14 @@ class WebSocketServer:
                 # 重新获取配置（使用异步版本）
                 new_config = await get_config_from_api_async(self.config)
                 if new_config is None:
-                    self.logger.bind(tag=TAG).error("获取新配置失败")
+                    self.logger.bind(tag=TAG).error("Failed to obtain new configuration")
                     return False
-                self.logger.bind(tag=TAG).info(f"获取新配置成功")
+                self.logger.bind(tag=TAG).info(f"Get new configuration successfully")
                 # 检查 VAD 和 ASR 类型是否需要更新
                 update_vad = check_vad_update(self.config, new_config)
                 update_asr = check_asr_update(self.config, new_config)
                 self.logger.bind(tag=TAG).info(
-                    f"检查VAD和ASR类型是否需要更新: {update_vad} {update_asr}"
+                    f"Check whether VAD and ASR types need to be updated: {update_vad} {update_asr}"
                 )
                 # 更新配置
                 self.config = new_config
@@ -197,10 +197,10 @@ class WebSocketServer:
                     self._intent = modules["intent"]
                 if "memory" in modules:
                     self._memory = modules["memory"]
-                self.logger.bind(tag=TAG).info(f"更新配置任务执行完毕")
+                self.logger.bind(tag=TAG).info(f"Update configuration task completed")
                 return True
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"更新服务器配置失败: {str(e)}")
+            self.logger.bind(tag=TAG).error(f"Failed to update server configuration: {str(e)}")
             return False
 
     async def _handle_auth(self, websocket: websockets.ServerConnection):
