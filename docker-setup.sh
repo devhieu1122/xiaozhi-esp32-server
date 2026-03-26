@@ -293,7 +293,7 @@ if [ -n "$MIRROR_URL" ]; then
     fi
     cat > /etc/docker/daemon.json <<EOF
 {
-    "dns": ["8.8.8.8", "114.114.114.114"],
+    "dns": ["8.8.8.8", "8.8.4.4"],
     "registry-mirrors": ["$MIRROR_URL"]
 }
 EOF
